@@ -1,0 +1,54 @@
+{
+  "burpSuite": {
+    "apiUrl": "http://localhost:8090",
+    "timeout": 300000,
+    "retryAttempts": 3,
+    "scanOptions": {
+      "maxScanTime": 3600000,
+      "scanSpeed": "thorough",
+      "includeSubdomains": true
+    }
+  },
+  "nmap": {
+    "defaultTiming": "T3",
+    "maxHosts": 1000,
+    "timeout": 300,
+    "scripts": [
+      "vuln",
+      "discovery",
+      "safe"
+    ]
+  },
+  "owaspZap": {
+    "apiUrl": "http://localhost:8080",
+    "apiKey": "",
+    "scanOptions": {
+      "maxScanTime": 1800000,
+      "scanPolicy": "Default Policy"
+    }
+  },
+  "metasploit": {
+    "rpcHost": "localhost",
+    "rpcPort": 55553,
+    "rpcUser": "msf",
+    "rpcPass": "",
+    "timeout": 300000
+  },
+  "aiProviders": {
+    "openai": {
+      "model": "gpt-4-turbo-preview",
+      "maxTokens": 4000,
+      "temperature": 0.3
+    },
+    "perplexity": {
+      "model": "llama-3.1-sonar-large-128k-online",
+      "maxTokens": 4000,
+      "temperature": 0.2
+    },
+    "manus": {
+      "model": "gpt-4",
+      "maxTokens": 4000,
+      "temperature": 0.3
+    }
+  }
+}

@@ -1,0 +1,145 @@
+version: '3.8'
+
+services:
+  # MCP Server
+  hera-mcp-server:
+    build:
+      context: .
+      dockerfile: Dockerfile.mcp
+    container_name: hera-mcp-server
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=production
+      - LOG_LEVEL=info
+      - PORT=3001
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - PERPLEXITY_API_KEY=${PERPLEXITY_API_KEY}
+      - MANUS_API_KEY=${MANUS_API_KEY}
+      - BURP_API_URL=${BURP_API_URL:-http://burp-suite:8090}
+      - BURP_API_KEY=${BURP_API_KEY}
+      - AUTH_SECRET=${AUTH_SECRET:-your-secret-key-change-in-production}
+      - JWT_EXPIRY=24h
+      - AUDIT_LOG_PATH=/app/logs/audit.log
+      - ERROR_LOG_PATH=/app/logs/error.log
+      - APPROVED_TARGETS_PATH=/app/config/approved-targets.json
+    volumes:
+      - ./config:/app/config
+      - ./logs:/app/logs
+    networks:
+      - hera-network
+    restart: unless-stopped
+    depends_on:
+      - hera-api
+
+  # API Backend
+  hera-api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    container_name: hera-api
+    ports:
+      - "3002:3001"
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+      - UI_URL=http://localhost:3000
+      - MCP_SERVER_URL=http://hera-mcp-server:3001
+      - JWT_SECRET=${AUTH_SECRET:-your-secret-key-change-in-production}
+      - DATABASE_URL=${DATABASE_URL:-sqlite:///app/data/hera.db}
+    volumes:
+      - ./api/data:/app/data
+      - ./logs:/app/logs
+    networks:
+      - hera-network
+    restart: unless-stopped
+
+  # UI Frontend
+  hera-ui:
+    build:
+      context: ./ui
+      dockerfile: Dockerfile
+    container_name: hera-ui
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - NEXT_PUBLIC_API_URL=http://localhost:3002
+      - NEXT_PUBLIC_WS_URL=ws://localhost:3002
+    networks:
+      - hera-network
+    restart: unless-stopped
+    depends_on:
+      - hera-api
+
+  # Redis for caching and session storage
+  redis:
+    image: redis:7-alpine
+    container_name: hera-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      - hera-network
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+
+  # PostgreSQL database
+  postgres:
+    image: postgres:15-alpine
+    container_name: hera-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_DB=hera
+      - POSTGRES_USER=hera
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-hera-password}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./api/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - hera-network
+    restart: unless-stopped
+
+  # Burp Suite Professional (if available)
+  burp-suite:
+    image: portswigger/burp-suite-professional:latest
+    container_name: hera-burp-suite
+    ports:
+      - "8090:8090"
+    environment:
+      - BURP_API_KEY=${BURP_API_KEY:-burp-api-key}
+    volumes:
+      - burp-data:/opt/burp-suite
+    networks:
+      - hera-network
+    restart: unless-stopped
+    profiles:
+      - burp
+
+  # OWASP ZAP
+  owasp-zap:
+    image: ghcr.io/zaproxy/zaproxy:stable
+    container_name: hera-owasp-zap
+    ports:
+      - "8080:8080"
+    environment:
+      - ZAP_API_KEY=${ZAP_API_KEY:-zap-api-key}
+    volumes:
+      - zap-data:/zap/wrk
+    networks:
+      - hera-network
+    restart: unless-stopped
+    profiles:
+      - zap
+
+volumes:
+  postgres-data:
+  redis-data:
+  burp-data:
+  zap-data:
+
+networks:
+  hera-network:
+    driver: bridge

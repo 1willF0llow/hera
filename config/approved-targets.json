@@ -1,0 +1,29 @@
+{
+  "domains": [
+    {
+      "domain": "example.com",
+      "description": "Test domain for red teaming exercises",
+      "approvedBy": "security-team",
+      "approvedAt": "2024-01-01T00:00:00Z",
+      "scope": ["*.example.com", "api.example.com"]
+    }
+  ],
+  "ipRanges": [
+    {
+      "range": "192.168.1.0/24",
+      "description": "Internal test network",
+      "approvedBy": "security-team",
+      "approvedAt": "2024-01-01T00:00:00Z"
+    }
+  ],
+  "restrictions": {
+    "maxConcurrentScans": 5,
+    "allowedTools": ["nmap", "burp-suite", "owasp-zap", "nikto"],
+    "forbiddenActions": ["exploitation", "data-exfiltration", "persistence"],
+    "timeWindows": {
+      "start": "09:00",
+      "end": "17:00",
+      "timezone": "UTC"
+    }
+  }
+}
